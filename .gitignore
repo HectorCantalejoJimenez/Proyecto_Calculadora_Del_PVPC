@@ -1,0 +1,11 @@
+/config/local.properties
+/.env
+/.env.local
+/cache/
+/registro_facturas/
+/out/
+/bin/
+/.idea/
+*.class
+/datos/*.csv
+!/datos/consumo-ejemplo-enero-2026.csv
