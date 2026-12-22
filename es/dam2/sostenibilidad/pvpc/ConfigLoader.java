@@ -30,6 +30,8 @@ public final class ConfigLoader {
     private final BigDecimal impuestoIgicPorcentaje;
     private final BigDecimal impuestoIpsiCeutaPorcentaje;
     private final BigDecimal impuestoIpsiMelillaPorcentaje;
+    private final boolean ieeMinimoActivado;
+    private final BigDecimal ieeMinimoEurosMwh;
 
     private ConfigLoader(Properties properties, Properties localProperties) {
         esiosBaseUrl = required(properties, "esios.base.url");
@@ -49,6 +51,31 @@ public final class ConfigLoader {
         impuestoIgicPorcentaje = decimal(properties, "impuesto.igic.porcentaje");
         impuestoIpsiCeutaPorcentaje = decimal(properties, "impuesto.ipsi.ceuta.porcentaje");
         impuestoIpsiMelillaPorcentaje = decimal(properties, "impuesto.ipsi.melilla.porcentaje");
+        ieeMinimoActivado = optionalBoolean(properties, "impuesto.iee.minimo.activado", false);
+        ieeMinimoEurosMwh = optionalDecimal(properties, "impuesto.iee.minimo.eur.mwh",
+                BigDecimal.ONE);
+    }
+
+    private ConfigLoader(ConfigLoader source, String apiToken) {
+        esiosBaseUrl = source.esiosBaseUrl;
+        esiosIndicatorPvpc = source.esiosIndicatorPvpc;
+        esiosGeoId = source.esiosGeoId;
+        esiosApiToken = apiToken;
+        timezone = source.timezone;
+        potenciaP1Kw = source.potenciaP1Kw;
+        potenciaP2Kw = source.potenciaP2Kw;
+        periodoDias = source.periodoDias;
+        potenciaP1PrecioDia = source.potenciaP1PrecioDia;
+        potenciaP2PrecioDia = source.potenciaP2PrecioDia;
+        bonoSocialPrecioDia = source.bonoSocialPrecioDia;
+        contadorAlquilerPrecioDia = source.contadorAlquilerPrecioDia;
+        impuestoIeePorcentaje = source.impuestoIeePorcentaje;
+        impuestoIvaPorcentaje = source.impuestoIvaPorcentaje;
+        impuestoIgicPorcentaje = source.impuestoIgicPorcentaje;
+        impuestoIpsiCeutaPorcentaje = source.impuestoIpsiCeutaPorcentaje;
+        impuestoIpsiMelillaPorcentaje = source.impuestoIpsiMelillaPorcentaje;
+        ieeMinimoActivado = source.ieeMinimoActivado;
+        ieeMinimoEurosMwh = source.ieeMinimoEurosMwh;
     }
 
     public static ConfigLoader load() throws IOException {
@@ -103,6 +130,35 @@ public final class ConfigLoader {
         }
     }
 
+    private static BigDecimal optionalDecimal(
+            Properties properties, String key, BigDecimal defaultValue) {
+        String value = properties.getProperty(key);
+        if (value == null || value.isBlank()) {
+            return defaultValue;
+        }
+        try {
+            return new BigDecimal(value.trim());
+        } catch (NumberFormatException exception) {
+            throw new IllegalArgumentException(
+                    "Valor decimal no válido para la clave '" + key + "'.", exception);
+        }
+    }
+
+    private static boolean optionalBoolean(Properties properties, String key, boolean defaultValue) {
+        String value = properties.getProperty(key);
+        if (value == null || value.isBlank()) {
+            return defaultValue;
+        }
+        if ("true".equalsIgnoreCase(value.trim())) {
+            return true;
+        }
+        if ("false".equalsIgnoreCase(value.trim())) {
+            return false;
+        }
+        throw new IllegalArgumentException(
+                "Valor booleano no válido para la clave '" + key + "'.");
+    }
+
     private static int integer(Properties properties, String key) {
         String value = required(properties, key);
         try {
@@ -137,6 +193,13 @@ public final class ConfigLoader {
 
     public String getEsiosApiToken() {
         return esiosApiToken;
+    }
+
+    public ConfigLoader withEsiosApiToken(String token) {
+        if (token == null || token.isBlank()) {
+            throw new IllegalArgumentException("El token de ESIOS no puede estar vacío.");
+        }
+        return new ConfigLoader(this, token.strip());
     }
 
     public ZoneId getTimezone() {
@@ -189,5 +252,13 @@ public final class ConfigLoader {
 
     public BigDecimal getImpuestoIpsiMelillaPorcentaje() {
         return impuestoIpsiMelillaPorcentaje;
+    }
+
+    public boolean isIeeMinimoActivado() {
+        return ieeMinimoActivado;
+    }
+
+    public BigDecimal getIeeMinimoEurosMwh() {
+        return ieeMinimoEurosMwh;
     }
 }

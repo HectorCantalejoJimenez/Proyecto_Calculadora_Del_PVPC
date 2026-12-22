@@ -1,6 +1,7 @@
 package es.dam2.sostenibilidad.pvpc;
 
 import java.io.BufferedWriter;
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
@@ -25,12 +26,15 @@ import java.util.Objects;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
+import javax.xml.XMLConstants;
 import javax.xml.parsers.DocumentBuilderFactory;
 
 import org.w3c.dom.Element;
 import org.w3c.dom.NodeList;
 
 public final class XlsxToCsvConverter {
+    private static final int MAX_XML_ENTRY_BYTES = 32 * 1024 * 1024;
+
     private final ZoneId zoneId;
 
     public XlsxToCsvConverter(ZoneId zoneId) {
@@ -198,11 +202,30 @@ public final class XlsxToCsvConverter {
     }
 
     private static Element leerXml(ZipFile zip, ZipEntry entry) throws IOException {
+        if (entry.getSize() > MAX_XML_ENTRY_BYTES) {
+            throw new IOException("Una hoja del Excel supera el tamaño XML permitido.");
+        }
         try (var input = zip.getInputStream(entry)) {
+            byte[] xml = input.readNBytes(MAX_XML_ENTRY_BYTES + 1);
+            if (xml.length > MAX_XML_ENTRY_BYTES) {
+                throw new IOException("Una hoja del Excel supera el tamaño XML permitido.");
+            }
             var factory = DocumentBuilderFactory.newInstance();
             factory.setNamespaceAware(true);
-            return factory.newDocumentBuilder().parse(input).getDocumentElement();
+            factory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
+            factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
+            factory.setFeature("http://xml.org/sax/features/external-general-entities", false);
+            factory.setFeature("http://xml.org/sax/features/external-parameter-entities", false);
+            factory.setXIncludeAware(false);
+            factory.setExpandEntityReferences(false);
+            factory.setAttribute(XMLConstants.ACCESS_EXTERNAL_DTD, "");
+            factory.setAttribute(XMLConstants.ACCESS_EXTERNAL_SCHEMA, "");
+            return factory.newDocumentBuilder()
+                    .parse(new ByteArrayInputStream(xml)).getDocumentElement();
         } catch (Exception exception) {
+            if (exception instanceof IOException ioException) {
+                throw ioException;
+            }
             throw new IOException("No se pudo leer el contenido XML del Excel.", exception);
         }
     }

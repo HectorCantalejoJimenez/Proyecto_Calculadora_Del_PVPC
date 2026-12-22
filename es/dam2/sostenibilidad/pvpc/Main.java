@@ -1,18 +1,21 @@
 package es.dam2.sostenibilidad.pvpc;
 
+import java.io.Console;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.text.Normalizer;
 import java.time.LocalDate;
 import java.time.ZonedDateTime;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.Scanner;
 
 public final class Main {
-    private static final Path DEFAULT_INPUT_PATH =
-            Path.of("datos", "consumo-ejemplo-enero-2026.csv");
+    private static final Path INPUT_DIRECTORY = Path.of("Inserte aqui su archivo");
 
     private Main() {
     }
@@ -32,7 +35,10 @@ public final class Main {
 
     private static void ejecutar(String[] args, Scanner scanner)
             throws IOException, InterruptedException {
-        ConfigLoader config = ConfigLoader.load();
+        ConfigLoader loadedConfig = ConfigLoader.load();
+        ConfigLoader config = loadedConfig.getEsiosApiToken() == null
+                ? loadedConfig.withEsiosApiToken(pedirToken(scanner))
+                : loadedConfig;
         Path rutaEntrada = obtenerRutaEntrada(args);
         Path rutaCsv = convertirEntradaSiEsNecesario(rutaEntrada, config);
         List<ConsumoCsvReader.RegistroConsumo> consumos =
@@ -45,11 +51,11 @@ public final class Main {
         String apellidos = pedirTextoObligatorio(scanner, "Apellidos del titular: ");
         ZonaFiscal zona = pedirZona(scanner);
 
-        LocalDate fechaInicio = consumos.stream()
+        var fechaInicio = consumos.stream()
                 .map(consumo -> consumo.instante().atZone(config.getTimezone()).toLocalDate())
                 .min(LocalDate::compareTo)
                 .orElseThrow();
-        LocalDate fechaFin = consumos.stream()
+        var fechaFin = consumos.stream()
                 .map(consumo -> consumo.instante().atZone(config.getTimezone()).toLocalDate())
                 .max(LocalDate::compareTo)
                 .orElseThrow();
@@ -59,7 +65,7 @@ public final class Main {
                 nombre,
                 apellidos,
                 zona,
-                rutaCsv,
+                rutaEntrada,
                 ZonedDateTime.now(config.getTimezone()));
         FacturaCalculator.Factura factura =
                 new FacturaCalculator(config).calcular(consumos, precios, datosFactura);
@@ -72,24 +78,89 @@ public final class Main {
     }
 
     private static Path obtenerRutaEntrada(String[] args) throws IOException {
-        Path path = DEFAULT_INPUT_PATH;
         if (args.length > 0) {
             if (args[0].isBlank()) {
                 throw new IllegalArgumentException("La ruta del fichero no puede estar vacía.");
             }
-            path = Path.of(args[0]);
+            Path path = Path.of(args[0]);
+            validarEntrada(path);
+            validarFormatoEntrada(path);
+            return path;
         }
+
+        Files.createDirectories(INPUT_DIRECTORY);
+        List<Path> candidates;
+        try (var files = Files.list(INPUT_DIRECTORY)) {
+            candidates = files
+                    .filter(Files::isRegularFile)
+                    .filter(Main::esFormatoAdmitido)
+                    .sorted(Comparator.comparing(path ->
+                            path.getFileName().toString().toLowerCase(Locale.ROOT)))
+                    .toList();
+        }
+        if (candidates.isEmpty()) {
+            throw new IOException("No hay ningún archivo CSV, XLSX o XLSM en la carpeta '"
+                    + INPUT_DIRECTORY + "'.");
+        }
+        if (candidates.size() > 1) {
+            String filenames = candidates.stream()
+                    .map(path -> path.getFileName().toString())
+                    .reduce((first, second) -> first + ", " + second)
+                    .orElseThrow();
+            throw new IOException("Hay varios archivos de consumo en '" + INPUT_DIRECTORY
+                    + "': " + filenames + ". Deja solo el archivo que quieras facturar.");
+        }
+        Path path = candidates.get(0);
         validarEntrada(path);
         return path;
     }
 
+    private static boolean esFormatoAdmitido(Path path) {
+        String filename = path.getFileName().toString().toLowerCase(Locale.ROOT);
+        return filename.endsWith(".csv")
+                || filename.endsWith(".xlsx")
+                || filename.endsWith(".xlsm");
+    }
+
+    private static String pedirToken(Scanner scanner) {
+        Console console = System.console();
+        while (true) {
+            System.out.print("Token de ESIOS: ");
+            char[] token = console == null
+                    ? leerTokenDesdeScanner(scanner)
+                    : console.readPassword();
+            if (token == null) {
+                throw new IllegalStateException("No se recibió el token de ESIOS.");
+            }
+            try {
+                String value = new String(token).strip();
+                if (!value.isEmpty()) {
+                    return value;
+                }
+                System.out.println("El token no puede estar vacío; inténtalo de nuevo.");
+            } finally {
+                java.util.Arrays.fill(token, '\0');
+            }
+        }
+    }
+
+    private static char[] leerTokenDesdeScanner(Scanner scanner) {
+        if (!scanner.hasNextLine()) {
+            return null;
+        }
+        return scanner.nextLine().toCharArray();
+    }
+
     private static Path convertirEntradaSiEsNecesario(Path rutaEntrada, ConfigLoader config)
             throws IOException {
-        String nombre = rutaEntrada.getFileName().toString().toLowerCase();
+        String nombre = rutaEntrada.getFileName().toString().toLowerCase(Locale.ROOT);
         if (nombre.endsWith(".xlsx") || nombre.endsWith(".xlsm")) {
-            Path convertido = new XlsxToCsvConverter(config.getTimezone())
-                    .convertir(rutaEntrada);
-            System.out.println("Excel convertido a CSV: " + convertido);
+            String nombreBase = rutaEntrada.getFileName().toString()
+                    .replaceFirst("(?i)\\.(xlsx|xlsm)$", "");
+            Path convertido = new XlsxToCsvConverter(config.getTimezone()).convertir(
+                    rutaEntrada,
+                    Path.of("cache", "entradas", nombreBase + "-convertido.csv"));
+            System.out.println("Excel convertido a CSV en caché: " + convertido);
             return convertido;
         }
         if (nombre.endsWith(".xls")) {
@@ -97,6 +168,17 @@ public final class Main {
                     "El formato .xls no está soportado. Guarda el fichero como .xlsx.");
         }
         return rutaEntrada;
+    }
+
+    private static void validarFormatoEntrada(Path path) throws IOException {
+        String filename = path.getFileName().toString().toLowerCase(Locale.ROOT);
+        if (filename.endsWith(".xls")) {
+            throw new IOException(
+                    "El formato Excel .xls no está soportado. Guarda el fichero como .xlsx.");
+        }
+        if (!esFormatoAdmitido(path)) {
+            throw new IOException("Formato no soportado. Usa un archivo .csv, .xlsx o .xlsm.");
+        }
     }
 
     private static void validarEntrada(Path path) throws IOException {
@@ -114,7 +196,9 @@ public final class Main {
             if (!scanner.hasNextLine()) {
                 throw new IllegalStateException("No se recibió el dato solicitado.");
             }
-            String value = scanner.nextLine().strip().replaceAll("\\s+", " ");
+            String value = Normalizer.normalize(
+                    scanner.nextLine().strip().replaceAll("\\s+", " "),
+                    Normalizer.Form.NFC);
             if (!value.trim().isEmpty()) {
                 return value;
             }

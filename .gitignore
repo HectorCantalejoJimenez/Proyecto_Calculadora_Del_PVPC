@@ -1,10 +1,14 @@
-/config/local.properties
-/.env
-/.env.local
-/cache/
-/registro_facturas/
-/out/
-/bin/
+config/local.properties
+config/*.local.properties
+.env
+.env.*
+cache/
+registro_facturas/
+out/
+bin/
+target/
+/Inserte aqui su archivo/*
+!/Inserte aqui su archivo/.gitkeep
 /.idea/
 *.class
 /datos/*.csv

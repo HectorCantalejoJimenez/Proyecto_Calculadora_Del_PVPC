@@ -20,8 +20,13 @@ public final class RegistroFacturas {
             "archivo_csv",
             "dias_facturados",
             "consumo_total_kwh",
-            "subtotal_sin_impuestos",
+            "energia",
+            "potencia_p1",
+            "potencia_p2",
+            "bono_social",
             "iee",
+            "alquiler_contador",
+            "base_imponible",
             "impuesto_indirecto_tipo",
             "impuesto_indirecto_porcentaje",
             "impuesto_indirecto",
@@ -80,7 +85,7 @@ public final class RegistroFacturas {
                 List<String> values = List.of(
                         hora.instante().toString(),
                         hora.consumoKwh().stripTrailingZeros().toPlainString(),
-                        currency(hora.precioKwh()),
+                        decimal(hora.precioKwh()),
                         currency(hora.importe()));
                 writer.write(values.stream()
                         .map(RegistroFacturas::escapeCsv)
@@ -101,8 +106,13 @@ public final class RegistroFacturas {
                 factura.archivoCsvOrigen(),
                 Integer.toString(factura.diasFacturados()),
                 factura.consumoTotalKwh().stripTrailingZeros().toPlainString(),
-                currency(factura.subtotalSinImpuestos()),
+                currency(factura.terminoEnergia()),
+                currency(factura.terminoPotenciaP1()),
+                currency(factura.terminoPotenciaP2()),
+                currency(factura.bonoSocial()),
                 currency(factura.iee()),
+                currency(factura.alquilerContador()),
+                currency(factura.baseImpuestoIndirecto()),
                 factura.nombreImpuestoIndirecto(),
                 factura.porcentajeImpuestoIndirecto().toPlainString(),
                 currency(factura.impuestoIndirecto()),
@@ -115,6 +125,10 @@ public final class RegistroFacturas {
 
     private static String currency(BigDecimal amount) {
         return amount.setScale(2, RoundingMode.HALF_UP).toPlainString();
+    }
+
+    private static String decimal(BigDecimal value) {
+        return value.stripTrailingZeros().toPlainString();
     }
 
     private static String escapeCsv(String value) {

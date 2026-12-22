@@ -43,9 +43,9 @@ public final class InformePrinter {
         output.println("Término de potencia P1: " + formatAmount(factura.terminoPotenciaP1()));
         output.println("Término de potencia P2: " + formatAmount(factura.terminoPotenciaP2()));
         output.println("Bono social: " + formatAmount(factura.bonoSocial()));
-        output.println("Alquiler de contador: " + formatAmount(factura.alquilerContador()));
-        output.println("Subtotal sin impuestos: " + formatAmount(factura.subtotalSinImpuestos()));
         output.println("IEE: " + formatAmount(factura.iee()));
+        output.println("Alquiler de contador: " + formatAmount(factura.alquilerContador()));
+        output.println("Base imponible: " + formatAmount(factura.baseImpuestoIndirecto()));
         output.println(factura.nombreImpuestoIndirecto() + " ("
                 + formatRate(factura.porcentajeImpuestoIndirecto()) + "%): "
                 + formatAmount(factura.impuestoIndirecto()));

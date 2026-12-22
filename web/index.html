@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f6fb">
+  <title>Calculadora PVPC | Luz Clara</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="Luz Clara, inicio">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 40 40" fill="none">
+          <path d="M22.8 4 10 22h8.4l-1.2 14L30 17.8h-8.5L22.8 4Z" fill="currentColor"/>
+        </svg>
+      </span>
+      <span class="brand-name">luz<span>clara</span></span>
+    </a>
+    <div class="topbar-note"><span class="live-dot"></span> Calculadora PVPC 2.0TD</div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="eyebrow-line"></span> TU FACTURA, EN CLARO</p>
+        <h1>Entiende lo que<br>pagas por la <em>luz.</em></h1>
+        <p class="hero-intro">Calcula tu factura PVPC con tus consumos horarios y descubre cada concepto, impuesto incluido.</p>
+        <div class="hero-proof">
+          <span class="proof-icon" aria-hidden="true">✓</span>
+          Precios horarios de ESIOS
+          <span class="proof-separator"></span>
+          Desglose transparente
+        </div>
+      </div>
+      <aside class="hero-card" aria-label="Información del cálculo">
+        <div class="hero-card-top">
+          <span class="mini-label">TU CÁLCULO</span>
+          <span class="secure-badge"><span aria-hidden="true">●</span> Privado</span>
+        </div>
+        <div class="hero-chart" aria-hidden="true">
+          <div class="chart-caption"><span>Consumo por horas</span><span>PVPC</span></div>
+          <div class="chart-bars">
+            <i style="--bar:28%"></i><i style="--bar:43%"></i><i style="--bar:34%"></i>
+            <i style="--bar:60%"></i><i style="--bar:45%"></i><i style="--bar:72%"></i>
+            <i style="--bar:55%"></i><i style="--bar:88%"></i><i style="--bar:65%"></i>
+            <i style="--bar:48%"></i><i style="--bar:76%"></i><i style="--bar:39%"></i>
+            <i style="--bar:57%"></i><i style="--bar:32%"></i><i style="--bar:69%"></i>
+            <i style="--bar:46%"></i><i style="--bar:82%"></i><i style="--bar:54%"></i>
+            <i style="--bar:38%"></i><i style="--bar:63%"></i><i style="--bar:44%"></i>
+            <i style="--bar:75%"></i><i style="--bar:50%"></i><i style="--bar:31%"></i>
+          </div>
+          <div class="chart-axis"><span>00 h</span><span>12 h</span><span>24 h</span></div>
+        </div>
+        <div class="hero-card-footer">
+          <span class="footer-spark" aria-hidden="true">↗</span>
+          <span>Tu archivo se procesa de forma segura en este equipo.</span>
+        </div>
+      </aside>
+    </section>
+
+    <section class="calculator-layout" aria-label="Calculadora de factura">
+      <form class="form-card" id="invoice-form">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">EMPECEMOS</p>
+            <h2>Prepara tu cálculo</h2>
+          </div>
+          <span class="step-count">01 <span>/ 02</span></span>
+        </div>
+
+        <div class="form-section">
+          <div class="section-title">
+            <span class="section-number">1</span>
+            <div>
+              <h3>Tu consumo</h3>
+              <p>Sube el archivo con tus lecturas horarias.</p>
+            </div>
+          </div>
+          <label class="dropzone" id="dropzone" for="consumption-file" tabindex="0">
+            <input id="consumption-file" name="archivo" type="file"
+                   accept=".csv,.xlsx,.xlsm" required>
+            <span class="upload-icon" aria-hidden="true">
+              <svg viewBox="0 0 32 32" fill="none">
+                <path d="M16 21V7m0 0-5 5m5-5 5 5M7 20v5h18v-5"
+                      stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+                      stroke-linejoin="round"/>
+              </svg>
+            </span>
+            <span class="drop-title">Arrastra tu archivo aquí</span>
+            <span class="drop-subtitle">o <span class="browse-link">búscalo en tu equipo</span></span>
+            <span class="file-types">CSV, XLSX o XLSM <span>·</span> Máx. 20 MB</span>
+          </label>
+          <div class="selected-file" id="selected-file" hidden>
+            <span class="file-icon" aria-hidden="true">▤</span>
+            <span class="file-info">
+              <span class="file-name" id="file-name"></span>
+              <span class="file-size" id="file-size"></span>
+            </span>
+            <button class="remove-file" id="remove-file" type="button" aria-label="Quitar archivo">×</button>
+          </div>
+          <p class="field-hint">El CSV debe incluir las columnas <code>fecha_hora</code> y <code>consumo_kwh</code>.</p>
+        </div>
+
+        <div class="form-section account-section">
+          <div class="section-title">
+            <span class="section-number">2</span>
+            <div>
+              <h3>Datos de la factura</h3>
+              <p>Solo necesitamos estos datos para el desglose.</p>
+            </div>
+          </div>
+          <div class="field-grid">
+            <label class="field">
+              <span>Nombre</span>
+              <input id="nombre" name="nombre" type="text" autocomplete="given-name"
+                     maxlength="100" placeholder="Ej. Lucía" required>
+            </label>
+            <label class="field">
+              <span>Apellidos</span>
+              <input id="apellidos" name="apellidos" type="text" autocomplete="family-name"
+                     maxlength="150" placeholder="Ej. García López" required>
+            </label>
+            <label class="field field-full">
+              <span>Zona fiscal</span>
+              <span class="select-wrap">
+                <select id="zona" name="zona" required>
+                  <option value="" disabled selected>Selecciona tu zona</option>
+                  <option value="Peninsula">Península</option>
+                  <option value="Baleares">Baleares</option>
+                  <option value="Canarias">Canarias</option>
+                  <option value="Ceuta">Ceuta</option>
+                  <option value="Melilla">Melilla</option>
+                </select>
+              </span>
+              <span class="field-hint">La zona determina el impuesto indirecto aplicable.</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <p class="privacy-note"><span aria-hidden="true">◆</span> Tus datos no se comparten.</p>
+          <button class="primary-button" id="calculate-button" type="submit">
+            <span>Calcular factura</span><span aria-hidden="true">→</span>
+          </button>
+        </div>
+        <p class="form-status" id="form-status" role="status" aria-live="polite"></p>
+      </form>
+
+      <aside class="info-rail">
+        <div class="info-card">
+          <span class="info-card-icon info-blue" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none"><path d="M12 3 5 6v5c0 4.6 3 8.2 7 10 4-1.8 7-5.4 7-10V6l-7-3Z" stroke="currentColor" stroke-width="1.6"/><path d="m9 12 2 2 4-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </span>
+          <h3>Un cálculo completo</h3>
+          <p>Energía hora a hora, potencia, bono social, IEE, contador e IVA, IGIC o IPSI según tu zona.</p>
+        </div>
+        <div class="info-card">
+          <span class="info-card-icon info-yellow" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none"><path d="M4 18V9m5 9V5m5 13v-6m5 6V7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M2 21h20" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+          </span>
+          <h3>Precios horarios reales</h3>
+          <p>Consultamos el indicador PVPC 1001 de ESIOS para las fechas de tu archivo.</p>
+        </div>
+        <div class="help-note">
+          <span class="help-mark" aria-hidden="true">i</span>
+          <p><strong>¿No sabes dónde encontrarlo?</strong><br>Descarga tus datos horarios de consumo desde tu distribuidora y súbelos en formato CSV o Excel.</p>
+        </div>
+      </aside>
+    </section>
+
+    <section class="result-section" id="result-section" aria-labelledby="result-title" hidden>
+      <div class="result-heading">
+        <div>
+          <p class="eyebrow"><span class="eyebrow-line"></span> ESTIMACIÓN PVPC 2.0TD</p>
+          <h2 id="result-title">Tu factura, al detalle.</h2>
+        </div>
+        <div class="result-tools">
+          <span class="saved-badge"><span aria-hidden="true">✓</span> Guardada en el registro</span>
+          <button class="secondary-button" id="download-detail" type="button">Descargar detalle CSV</button>
+          <button class="secondary-button" id="print-invoice" type="button">Imprimir / Guardar PDF</button>
+        </div>
+      </div>
+      <div class="result-card">
+        <div class="invoice-banner">
+          <div>
+            <strong>LUZCLARA <span>·</span> SIMULACIÓN DE FACTURA</strong>
+            <small>Tarifa regulada · Precio Voluntario para el Pequeño Consumidor</small>
+          </div>
+          <span class="estimate-notice">DOCUMENTO INFORMATIVO</span>
+        </div>
+        <div class="result-overview">
+          <div>
+            <p class="result-label">TOTAL ESTIMADO</p>
+            <p class="result-total" id="result-total">—</p>
+            <p class="result-caption">Impuestos incluidos</p>
+          </div>
+          <div class="result-owner">
+            <span class="owner-avatar" id="owner-initials">—</span>
+            <span><strong id="owner-name">—</strong><small id="invoice-date">—</small></span>
+          </div>
+        </div>
+        <div class="result-metrics">
+          <div><span>Periodo de consumo</span><strong id="result-period">—</strong></div>
+          <div><span>Días · lecturas</span><strong id="result-days-records">—</strong></div>
+          <div><span>Consumo total</span><strong id="result-consumption">—</strong></div>
+          <div><span>Precio medio de energía</span><strong id="result-average-price">—</strong></div>
+        </div>
+        <div class="invoice-metadata">
+          <div><span>Zona fiscal</span><strong id="result-zone">—</strong></div>
+          <div><span>Archivo de consumo</span><strong id="result-file">—</strong></div>
+          <div><span>Precio horario</span><strong>ESIOS · indicador 1001</strong></div>
+        </div>
+        <div class="breakdown">
+          <div class="breakdown-heading"><h3>Desglose de la factura</h3><span>Importes en EUR</span></div>
+          <div class="line-items">
+            <div class="line-item">
+              <span>Energía <small id="line-energy-calc"></small></span><strong id="line-energy">—</strong>
+            </div>
+            <div class="line-item">
+              <span>Potencia P1 <small id="line-p1-calc"></small></span><strong id="line-p1">—</strong>
+            </div>
+            <div class="line-item">
+              <span>Potencia P2 <small id="line-p2-calc"></small></span><strong id="line-p2">—</strong>
+            </div>
+            <div class="line-item">
+              <span>Bono social <small id="line-bonus-calc"></small></span><strong id="line-bonus">—</strong>
+            </div>
+            <div class="line-item">
+              <span>IEE · Impuesto eléctrico <small id="line-iee-calc"></small></span><strong id="line-iee">—</strong>
+            </div>
+            <div class="line-item">
+              <span>Alquiler de contador <small id="line-meter-calc"></small></span><strong id="line-meter">—</strong>
+            </div>
+          </div>
+          <div class="line-item subtotal-line"><span>Base imponible</span><strong id="line-base">—</strong></div>
+          <div class="line-item tax-line">
+            <span><span id="line-tax-name">Impuesto indirecto</span> <small id="line-tax-rate"></small></span>
+            <strong id="line-tax">—</strong>
+          </div>
+          <div class="line-item total-line"><span>Total factura</span><strong id="line-total">—</strong></div>
+        </div>
+        <details class="hourly-panel" id="hourly-details">
+          <summary>
+            <span>Ver todos los registros horarios</span>
+            <span class="records-count" id="records-count">—</span>
+          </summary>
+          <p class="hourly-intro">Cada fila muestra el consumo del archivo, el precio PVPC horario consultado en ESIOS y su importe. Las fechas incluyen el huso horario para distinguir correctamente los cambios de hora.</p>
+          <div class="table-scroll" role="region" aria-label="Todos los registros horarios" tabindex="0">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Fecha y hora</th>
+                  <th scope="col">Consumo</th>
+                  <th scope="col">Precio ESIOS</th>
+                  <th scope="col">Importe horario</th>
+                </tr>
+              </thead>
+              <tbody id="hourly-records"></tbody>
+              <tfoot>
+                <tr>
+                  <th scope="row">Totales</th>
+                  <td id="hourly-total-consumption">—</td>
+                  <td id="hourly-average-price">—</td>
+                  <td id="hourly-energy-total">—</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </details>
+      </div>
+      <div class="estimate-disclaimer">
+        <strong>Importante: estimación informativa, no es una factura oficial.</strong>
+        <p>El cálculo usa la potencia contratada, los precios diarios, los impuestos y los cargos configurados en esta aplicación. No incluye datos de comercializadora, CUPS, dirección del suministro ni otros conceptos específicos de tu contrato. Comprueba los valores configurados y contrasta el resultado con tu factura real.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="page-footer">
+    <span>luzclara <span class="footer-dot">·</span> Calculadora PVPC 2.0TD</span>
+    <span>Hecha para entender mejor tu factura.</span>
+  </footer>
+</body>
+</html>

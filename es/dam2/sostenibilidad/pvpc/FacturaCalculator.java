@@ -1,6 +1,7 @@
 package es.dam2.sostenibilidad.pvpc;
 
 import java.math.BigDecimal;
+import java.math.MathContext;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -18,6 +19,8 @@ import java.util.Set;
 public final class FacturaCalculator {
     private static final BigDecimal ZERO = BigDecimal.ZERO;
     private static final BigDecimal ONE_HUNDRED = BigDecimal.valueOf(100);
+    private static final BigDecimal THOUSAND = BigDecimal.valueOf(1000);
+    private static final MathContext CALCULATION_CONTEXT = MathContext.DECIMAL128;
 
     private final ConfigLoader config;
 
@@ -51,7 +54,8 @@ public final class FacturaCalculator {
                 continue;
             }
 
-            BigDecimal importeHora = consumo.consumoKwh().multiply(precioKwh);
+            BigDecimal importeHora = consumo.consumoKwh()
+                    .multiply(precioKwh, CALCULATION_CONTEXT);
             consumoTotalKwh = consumoTotalKwh.add(consumo.consumoKwh());
             terminoEnergia = terminoEnergia.add(importeHora);
             diasDelCsv.add(instante.atZone(zoneId).toLocalDate());
@@ -74,28 +78,37 @@ public final class FacturaCalculator {
         BigDecimal dias = BigDecimal.valueOf(diasFacturados);
 
         BigDecimal terminoPotenciaP1 = config.getPotenciaP1Kw()
-                .multiply(config.getPotenciaP1PrecioDia())
-                .multiply(dias);
+                .multiply(config.getPotenciaP1PrecioDia(), CALCULATION_CONTEXT)
+                .multiply(dias, CALCULATION_CONTEXT);
         BigDecimal terminoPotenciaP2 = config.getPotenciaP2Kw()
-                .multiply(config.getPotenciaP2PrecioDia())
-                .multiply(dias);
-        BigDecimal bonoSocial = config.getBonoSocialPrecioDia().multiply(dias);
-        BigDecimal alquilerContador = config.getContadorAlquilerPrecioDia().multiply(dias);
+                .multiply(config.getPotenciaP2PrecioDia(), CALCULATION_CONTEXT)
+                .multiply(dias, CALCULATION_CONTEXT);
+        BigDecimal bonoSocial = config.getBonoSocialPrecioDia()
+                .multiply(dias, CALCULATION_CONTEXT);
+        BigDecimal alquilerContador = config.getContadorAlquilerPrecioDia()
+                .multiply(dias, CALCULATION_CONTEXT);
 
-        BigDecimal baseIee = terminoEnergia
+        BigDecimal baseIee = terminoEnergia.add(terminoPotenciaP1).add(terminoPotenciaP2);
+        BigDecimal iee = baseIee
+                .multiply(config.getImpuestoIeePorcentaje(), CALCULATION_CONTEXT)
+                .divide(ONE_HUNDRED, CALCULATION_CONTEXT);
+        if (config.isIeeMinimoActivado()) {
+            BigDecimal ieeMinimo = consumoTotalKwh
+                    .multiply(config.getIeeMinimoEurosMwh(), CALCULATION_CONTEXT)
+                    .divide(THOUSAND, CALCULATION_CONTEXT);
+            iee = iee.max(ieeMinimo);
+        }
+        BigDecimal baseImpuestoIndirecto = terminoEnergia
                 .add(terminoPotenciaP1)
                 .add(terminoPotenciaP2)
-                .add(bonoSocial);
-        BigDecimal subtotalSinImpuestos = baseIee.add(alquilerContador);
-        BigDecimal iee = baseIee
-                .multiply(config.getImpuestoIeePorcentaje())
-                .divide(ONE_HUNDRED);
-        BigDecimal baseImpuestoIndirecto = subtotalSinImpuestos.add(iee);
+                .add(bonoSocial)
+                .add(iee)
+                .add(alquilerContador);
         BigDecimal porcentajeIndirecto =
                 datosFactura.zona().porcentajeImpuestoIndirecto(config);
         BigDecimal impuestoIndirecto = baseImpuestoIndirecto
-                .multiply(porcentajeIndirecto)
-                .divide(ONE_HUNDRED);
+                .multiply(porcentajeIndirecto, CALCULATION_CONTEXT)
+                .divide(ONE_HUNDRED, CALCULATION_CONTEXT);
         BigDecimal totalFactura = baseImpuestoIndirecto.add(impuestoIndirecto);
 
         detalleEnergia.sort(Comparator.comparing(DetalleHora::instante));
@@ -113,7 +126,7 @@ public final class FacturaCalculator {
                 terminoPotenciaP2,
                 bonoSocial,
                 alquilerContador,
-                subtotalSinImpuestos,
+                baseImpuestoIndirecto,
                 iee,
                 datosFactura.zona().nombreImpuestoIndirecto(),
                 porcentajeIndirecto,
@@ -157,7 +170,7 @@ public final class FacturaCalculator {
             BigDecimal terminoPotenciaP2,
             BigDecimal bonoSocial,
             BigDecimal alquilerContador,
-            BigDecimal subtotalSinImpuestos,
+            BigDecimal baseImpuestoIndirecto,
             BigDecimal iee,
             String nombreImpuestoIndirecto,
             BigDecimal porcentajeImpuestoIndirecto,
